@@ -36,12 +36,60 @@
 <!-- Installation -->
 ## 📦 Installation
 
+### 🚀 NVIDIA Blackwell (RTX 50xx / sm_120) — RTX 5080, 5090
+
+This fork has been tested and confirmed working on **RTX 5080 (sm_120)** with CUDA 12.8
+and Visual Studio 2025. The following modifications are applied over the base sdbds fork:
+
+| Change | Detail |
+|---|---|
+| PyTorch | `2.7.0+cu128` (was 2.5.1+cu124) |
+| torchvision | `0.22.0+cu128` |
+| torchaudio | `2.7.0+cu128` (added) |
+| flash-attn | `2.8.3+cu128` wheel from kingbri1 |
+| spconv | `spconv-cu126` (cu128 not published; cu126 is forward-compatible) |
+| numba | `>=0.62.0` (numpy compat) |
+| numpy | pin removed (auto-resolved by torch) |
+
+**Additional requirements for Blackwell:**
+
+1. **CUDA Toolkit 12.8+** — needed for `nvcc`, JIT compilation of nvdiffrast
+2. **Visual Studio 2025 (MSVC 19.50)?** — patch `host_config.h` first:
+   ```c
+   // C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.8\include\crt\host_config.h
+   // Change line ~164 from:
+   #if _MSC_VER < 1910 || _MSC_VER >= 1950
+   // To:
+   #if _MSC_VER < 1910 || _MSC_VER >= 2000
+   ```
+3. **Rebuild CUDA extensions from source** (pre-built wheels are ABI-incompatible):
+   ```powershell
+   $env:CUDA_HOME = "C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.8"
+   $env:TORCH_CUDA_ARCH_LIST = "12.0"
+   $env:DISTUTILS_USE_SDK = "1"
+   & ".venv\Scripts\Activate.ps1"
+
+   # diff-gaussian-rasterization
+   git clone https://github.com/sdbds/diff-gaussian-rasterization.git ../diff-gaussian-rasterization
+   cd ../diff-gaussian-rasterization; git submodule update --init --recursive
+   pip install . --no-build-isolation; cd ..\TRELLIS-for-windows
+
+   # diffoctreerast
+   git clone https://github.com/JeffreyXiang/diffoctreerast.git ../diffoctreerast
+   cd ../diffoctreerast; pip install . --no-build-isolation; cd ..\TRELLIS-for-windows
+
+   # vox2seq
+   cd extensions\vox2seq; pip install . --no-build-isolation; cd ..\..
+   ```
+
+---
+
 ### Prerequisites
-- **System**: The code is currently tested only on **Linux**.  For windows setup, you may refer to [#3](https://github.com/microsoft/TRELLIS/issues/3) (not fully tested).
-- **Hardware**: An NVIDIA GPU with at least 16GB of memory is necessary. The code has been verified on NVIDIA A100 and A6000 GPUs.  
-- **Software**:   
-  - The [CUDA Toolkit](https://developer.nvidia.com/cuda-toolkit-archive) is needed to compile certain submodules. The code has been tested with CUDA versions 11.8 and 12.2.  This repo use **CUDA 12.4**.
-  - The [VS studio 2022](https://visualstudio.microsoft.com/zh-hans/vs/) with C++ compile needs.
+- **System**: Windows 10/11.
+- **Hardware**: An NVIDIA GPU with at least 16GB of memory. Verified on A100, A6000, and **RTX 5080 (Blackwell sm_120)**.
+- **Software**:
+  - The [CUDA Toolkit](https://developer.nvidia.com/cuda-toolkit-archive) is needed to compile certain submodules. Tested with CUDA 12.4 (default) and **CUDA 12.8 (Blackwell)**.
+  - VS Studio 2022 with C++ build tools. VS 2025 also works with the `host_config.h` patch above.
   ~~- [Conda](https://docs.anaconda.com/miniconda/install/#quick-command-line-install) is recommended for managing dependencies.~~
   ~~- Python version 3.8 or higher is required.~~
 
@@ -54,9 +102,9 @@
 ### Installation Steps
 1. Clone the repo:
     ```
-    git clone --recurse-submodules https://github.com/sdbds/TRELLIS-for-windows.git
+    git clone --recurse-submodules https://github.com/devfrx/TRELLIS-for-windows.git
     ```
-## MUST HAVE `--recurse-submodules`
+## MUST HAVE `--recurse-submodules` (initializes the flexicubes submodule)
 
 2. Install the dependencies:
     **Before running the following command there are somethings to note:**
